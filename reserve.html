@@ -60,19 +60,12 @@ html .logo-bear { height: 40px; width: auto; display: block; }
 
 
 <style>
-/* 外帶：分類按鈕、選項、已點清單、備註欄 */
+/* 外帶：分類按鈕、跳出來的選項選單、已點清單、備註欄 */
 html .takeout__tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
 html .takeout__tabs button { min-height: 44px; padding: 0 16px; border: 1px solid var(--input-border); border-radius: 999px;
   background: var(--choice-bg); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
 html .takeout__tabs button[aria-pressed="true"] { background: var(--choice-selected-bg); border-color: var(--choice-selected-bg); color: var(--choice-selected-text); }
-html .takeout__row { flex-wrap: wrap; row-gap: 6px; padding: 10px 0; }
 html .takeout__name small { font-size: 13px; opacity: 0.75; }
-html .takeout__opts { display: flex; flex-wrap: wrap; gap: 6px 12px; flex: 1 1 calc(100% - 100px); font-size: 15px; }
-html .takeout__opts label { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; cursor: pointer; }
-html .opt-temp { display: inline-flex; gap: 12px; }
-html .takeout__add { min-height: 40px; min-width: 72px; padding: 0 14px; border: 1px solid var(--input-border); border-radius: 999px;
-  background: var(--stepper-bg); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
-html .takeout__add:hover { background: var(--stepper-hover); }
 html .takeout__cart { margin-top: 20px; padding: 12px 16px; border: 1px dashed var(--input-border); border-radius: var(--field-radius, 12px); }
 html .takeout__cart-title { margin: 0 0 4px; font-size: 14px; font-weight: 500; }
 html #takeoutCart { list-style: none; margin: 0; padding: 0; }
@@ -81,12 +74,25 @@ html .takeout__line .takeout__name { flex: 1; }
 html .takeout__empty { padding: 8px 0; font-size: 14px; opacity: 0.75; }
 html #reserve .field textarea { width: 100%; padding: 10px 12px; background: var(--input-bg); border: 1px solid var(--input-border);
   border-radius: var(--field-radius, 12px); color: var(--text); font: inherit; resize: vertical; }
+/* 跳出來的選單 */
+html .opt-dialog { width: min(92vw, 380px); padding: 0; border: 0; border-radius: var(--form-radius, 24px);
+  background: var(--form-bg); color: var(--form-text); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); }
+html .opt-dialog::backdrop { background: rgba(46, 33, 24, 0.5); }
+html .opt-dialog form { display: grid; gap: 16px; padding: 24px; }
+html .opt-dialog__title { display: flex; justify-content: space-between; gap: 12px; margin: 0; font-size: 18px; font-weight: 500; }
+html .opt-dialog__group { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+html .opt-dialog__group legend { margin-bottom: 8px; font-size: 14px; }
+html .opt-dialog__group label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--input-border); border-radius: var(--choice-radius, 999px); background: var(--choice-bg); color: var(--text); cursor: pointer; }
+html .opt-dialog__group label:has(input:checked) { background: var(--choice-selected-bg); border-color: var(--choice-selected-bg); color: var(--choice-selected-text); }
+html .opt-dialog__btns { display: flex; gap: 12px; }
+html .opt-dialog__btns button { flex: 1; min-height: 48px; border-radius: 999px; font: inherit; font-size: 16px; cursor: pointer; }
+html .opt-dialog__cancel { border: 1px solid var(--input-border); background: transparent; color: var(--form-text); }
+html .opt-dialog__ok { border: 0; background: var(--choice-selected-bg); color: var(--choice-selected-text); }
 @media (max-width: 479px) {
   html .takeout__line { flex-wrap: wrap; row-gap: 0; padding: 6px 0; }
   html .takeout__line .takeout__name { flex: 1 1 100%; }
   html .takeout__line .takeout__price { margin-right: auto; }
-  html .takeout__row .takeout__name { flex: 1 1 auto; }
-  html .takeout__row .takeout__price { margin-right: 0; }
 }
 </style>
 

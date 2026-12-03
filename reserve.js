@@ -57,7 +57,7 @@ const timeSel = form.elements.time;
 const takeout = document.getElementById("takeout");
 const peopleField = document.getElementById("peopleField");
 const submitBtn = document.getElementById("submitBtn");
-let cart = [];      // 已點的餐點：{ key, name, price, qty }
+let cart = [];      // 已點的餐點：{ i, name, price, qty }
 let tab = 0;       // 目前打開的分類
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
 const pad = n => String(n).padStart(2, "0");
@@ -108,26 +108,86 @@ function renderTabs() {
     `<button type="button" data-tab="${gi}" aria-pressed="${gi === tab}">${g.group}</button>`).join("");
 }
 
-// 目前分類的品項，每一項可以選冰熱、燕麥奶、加蝦子，再按「加入」
+// 目前分類的品項：每一項有 −／＋；有選項的品項按 ＋ 會跳出選單
+const hasOptions = m => m.temp === "both" || m.oat || m.shrimp;
+const countOf = i => cart.filter(c => c.i === i).reduce((s, c) => s + c.qty, 0);
 function renderRows() {
   document.getElementById("takeoutRows").innerHTML = MENU.map((m, i) => {
     if (m.gi !== tab) return "";
-    const opts = [];
-    if (m.temp === "both") opts.push(`
-        <span class="opt-temp" role="radiogroup" aria-label="${m.name} 冰或熱">
-          <label><input type="radio" name="t-${i}" value="冰" checked> 冰</label>
-          <label><input type="radio" name="t-${i}" value="熱"> 熱</label>
-        </span>`);
-    if (m.oat) opts.push(`<label class="opt-add"><input type="checkbox" data-opt="oat"> 換燕麥奶 +${OAT_PRICE}</label>`);
-    if (m.shrimp) opts.push(`<label class="opt-add"><input type="checkbox" data-opt="shrimp"> 加蝦子 +${SHRIMP_PRICE}</label>`);
     return `
-    <div class="takeout__row" data-row="${i}">
+    <div class="takeout__row">
       <span class="takeout__name">${m.name}${m.temp === "ice" ? '<small>（冰）</small>' : ""}</span>
       <span class="takeout__price">${m.price}</span>
-      ${opts.length ? `<span class="takeout__opts">${opts.join("")}</span>` : ""}
-      <button type="button" class="takeout__add" data-add="${i}" aria-label="加入 ${m.name}">加入</button>
+      <span class="stepper">
+        <button type="button" data-i="${i}" data-d="-1" aria-label="${m.name} 少一份">−</button>
+        <output aria-live="polite">${countOf(i)}</output>
+        <button type="button" data-i="${i}" data-d="1" aria-label="${m.name} 多一份">＋</button>
+      </span>
     </div>`;
   }).join("");
+}
+
+// 跳出來的選單：冰／熱、換燕麥奶、加蝦子
+const optDialog = document.createElement("dialog");
+optDialog.className = "opt-dialog";
+document.body.appendChild(optDialog);
+let optFor = null;
+function openOptions(i) {
+  const m = MENU[i];
+  optFor = i;
+  const parts = [];
+  if (m.temp === "both") parts.push(`
+    <fieldset class="opt-dialog__group"><legend>冰或熱</legend>
+      <label><input type="radio" name="opt-temp" value="冰" checked> 冰</label>
+      <label><input type="radio" name="opt-temp" value="熱"> 熱</label>
+    </fieldset>`);
+  const adds = [];
+  if (m.oat) adds.push(`<label><input type="checkbox" name="opt-oat"> 換燕麥奶（+${OAT_PRICE}）</label>`);
+  if (m.shrimp) adds.push(`<label><input type="checkbox" name="opt-shrimp"> 加蝦子（+${SHRIMP_PRICE}）</label>`);
+  if (adds.length) parts.push(`<fieldset class="opt-dialog__group"><legend>加點</legend>${adds.join("")}</fieldset>`);
+  optDialog.innerHTML = `
+    <form method="dialog">
+      <p class="opt-dialog__title">${m.name}<span>NT$ ${m.price}</span></p>
+      ${parts.join("")}
+      <div class="opt-dialog__btns">
+        <button type="button" class="opt-dialog__cancel" value="cancel">取消</button>
+        <button type="submit" class="opt-dialog__ok" value="ok">加入 1 份</button>
+      </div>
+    </form>`;
+  optDialog.showModal();
+}
+optDialog.addEventListener("click", e => {
+  if (e.target === optDialog || e.target.closest(".opt-dialog__cancel")) optDialog.close();
+});
+optDialog.addEventListener("submit", e => {
+  e.preventDefault();
+  const f = optDialog.querySelector("form");
+  addToCart(optFor, {
+    temp: f.querySelector('input[name="opt-temp"]:checked')?.value,
+    oat: f.querySelector('input[name="opt-oat"]')?.checked,
+    shrimp: f.querySelector('input[name="opt-shrimp"]')?.checked,
+  });
+  optDialog.close();
+});
+optDialog.addEventListener("close", () => {
+  // 關掉選單後，游標回到那一項的 ＋
+  document.querySelector(`#takeoutRows button[data-i="${optFor}"][data-d="1"]`)?.focus();
+});
+
+function addToCart(i, o = {}) {
+  const m = MENU[i];
+  const extras = [];
+  let price = m.price;
+  if (m.temp === "ice") extras.push("冰");
+  if (o.temp) extras.push(o.temp);
+  if (o.oat) { extras.push("燕麥奶"); price += OAT_PRICE; }
+  if (o.shrimp) { extras.push("加蝦子"); price += SHRIMP_PRICE; }
+  const name = extras.length ? `${m.name}（${extras.join("・")}）` : m.name;
+  const same = cart.find(c => c.name === name);
+  if (same) { same.qty = Math.min(20, same.qty + 1); cart = cart.filter(c => c !== same).concat(same); }
+  else cart.push({ i, name, price, qty: 1 });
+  renderRows(); renderCart();
+  document.getElementById("takeout-err").hidden = true;
 }
 
 // 已點的餐點清單和合計
@@ -168,24 +228,20 @@ document.getElementById("takeoutTabs").addEventListener("click", e => {
   renderTabs(); renderRows();
 });
 document.getElementById("takeoutRows").addEventListener("click", e => {
-  const b = e.target.closest("button[data-add]");
+  const b = e.target.closest("button[data-i]");
   if (!b) return;
-  const m = MENU[Number(b.dataset.add)];
-  const row = b.closest(".takeout__row");
-  const extras = [];
-  let price = m.price;
-  if (m.temp === "both") extras.push(row.querySelector("input[type=radio]:checked").value);
-  if (m.temp === "ice") extras.push("冰");
-  if (row.querySelector('[data-opt="oat"]')?.checked) { extras.push("燕麥奶"); price += OAT_PRICE; }
-  if (row.querySelector('[data-opt="shrimp"]')?.checked) { extras.push("加蝦子"); price += SHRIMP_PRICE; }
-  const name = extras.length ? `${m.name}（${extras.join("・")}）` : m.name;
-  const same = cart.find(c => c.name === name);
-  if (same) same.qty = Math.min(20, same.qty + 1);
-  else cart.push({ name, price, qty: 1 });
-  renderCart();
-  document.getElementById("takeout-err").hidden = true;
-  b.textContent = "已加入 ✓";
-  setTimeout(() => { b.textContent = "加入"; }, 1200);
+  const i = Number(b.dataset.i);
+  if (b.dataset.d === "1") {
+    if (hasOptions(MENU[i])) openOptions(i);
+    else addToCart(i);
+  } else {
+    // − 先減掉最後加入的那一種
+    const last = [...cart].reverse().find(c => c.i === i);
+    if (!last) return;
+    last.qty -= 1;
+    if (last.qty <= 0) cart = cart.filter(c => c !== last);
+    renderRows(); renderCart();
+  }
 });
 document.getElementById("takeoutCart").addEventListener("click", e => {
   const b = e.target.closest("button[data-k]");
@@ -193,7 +249,7 @@ document.getElementById("takeoutCart").addEventListener("click", e => {
   const c = cart[Number(b.dataset.k)];
   c.qty = Math.min(20, c.qty + Number(b.dataset.d));
   if (c.qty <= 0) cart = cart.filter(x => x !== c);
-  renderCart();
+  renderRows(); renderCart();
 });
 form.querySelectorAll('input[name="kind"]').forEach(r => r.addEventListener("change", () => setKind(r.value)));
 dateSel.addEventListener("change", fillTimes);
@@ -229,7 +285,7 @@ form.addEventListener("submit", async e => {
   if (kind === "order" && !items.length) {
     document.getElementById("takeout-err").hidden = false;
     status.textContent = "還有 1 個欄位要修正。";
-    takeout.querySelector("button[data-add]").focus();
+    takeout.querySelector("#takeoutRows button[data-d='1']").focus();
     return;
   }
   if (!timeSel.value) { status.textContent = "這天已沒有時段，請換一天。"; dateSel.focus(); return; }
