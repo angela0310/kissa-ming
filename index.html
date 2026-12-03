@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="zh-Hant" data-type="place" data-radius="sharp" data-buttons="solid" data-motion data-page-mode="short">
+  <style>
+/* 菜單：每一類「文字＋照片」左右交錯（第 1、3、5 類文字在左，第 2、4 類文字在右）；手機上照片在上、文字在下 */
+#menu { height: auto !important; min-height: 0 !important; }
+#menu > .wrap { display: block; }
+.menu-jump { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 24px 0 8px; }
+.menu-jump a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-color);
+  border-radius: 999px; color: var(--menu-name); text-decoration: none; font-size: 15px; }
+.menu-jump a:hover { background: var(--menu-label); border-color: var(--menu-label); color: var(--btn-text); }
+.menu-cat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center;
+  padding-block: 64px; border-bottom: 1px solid var(--line-color); scroll-margin-top: calc(var(--nav, 72px) + 16px); }
+.menu-cat:nth-of-type(even) .menu-cat__text { order: 2; }
+.menu-cat__en { margin: 0 0 4px; font-size: 15px; letter-spacing: 0.04em; color: var(--menu-label); }
+.menu-cat h3 { margin: 0 0 24px; font-size: clamp(28px, 3vw, 40px); line-height: 1.2; font-weight: 500; color: var(--menu-title); }
+.menu-cat .rows > li { padding-block: 12px; }
+.menu-cat .rows__name { color: var(--menu-name); }
+.menu-cat .rows__name small { color: var(--menu-desc); }
+.menu-cat .rows__value { color: var(--menu-price); font-variant-numeric: tabular-nums; }
+.menu-cat__note { margin: 16px 0 0; padding: 10px 14px; background: color-mix(in oklab, var(--menu-label) 12%, transparent);
+  color: var(--menu-name); font-size: 15px; border-radius: 6px; }
+.menu-cat__photo { margin: 0; }
+.menu-cat__photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; }
+@media (max-width: 767px) {
+  .menu-cat { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 40px; }
+  .menu-cat .menu-cat__photo { order: -1; }
+  .menu-cat:nth-of-type(even) .menu-cat__text { order: 0; }
+}
+</style>
+
+<style>
+/* 本月活動輪播：照片自動輪流淡入淡出；滑鼠移上去會暫停 */
+#top .hero--place > .hero-slides { display: block; overflow: hidden; background: #2e2118; }
+#top .hero-slides > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity 0.8s ease; }
+#top .hero-slides > img.is-on { opacity: 1; }
+.hero-slides__tag { position: absolute; z-index: 2; top: 20px; left: 20px; margin: 0; padding: 6px 14px;
+  background: var(--page-bg); color: var(--text); border-radius: 999px; font-size: 15px; }
+.hero-slides__dots { position: absolute; z-index: 2; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; gap: 4px; }
+.hero-slides__dots button { width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.hero-slides__dots button::before { content: ""; width: 10px; height: 10px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15); transition: background 0.3s, transform 0.3s; }
+.hero-slides__dots button[aria-current="true"]::before { background: #fff; transform: scale(1.3); }
+@media (prefers-reduced-motion: reduce) { #top .hero-slides > img { transition: none; } }
+</style>
+<script>
+/* ===== 本月活動輪播的設定 ===== */
+const SLIDE_SECONDS = 4;   // 每張停留幾秒
+// Google Apps Script 的網址（和 reserve.js 裡的 SCRIPT_URL 是同一個）；空白的話就只用 assets/img 裡的照片
+const EVENTS_URL = "https://script.google.com/macros/s/AKfycbzMOEWmFsjLgCiUecHiK3SMHqGi0RAQIy1IdxRHc7cOVtDXusiXmNaVWfdjUwVHsi5NQQ/exec";
+
+/* ============================== */
+
+document.addEventListener("DOMContentLoaded", async () => {
+  const box = document.querySelector(".hero-slides");
+  if (!box) return;
+  const dots = box.querySelector(".hero-slides__dots");
+
+  // 1. 先跟雲端硬碟拿照片清單；拿不到就用原本寫在網頁裡的照片
+  if (EVENTS_URL) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 6000);
+      const res = await fetch(EVENTS_URL + "?action=events", { signal: ctrl.signal });
+      clearTimeout(timer);
+      const data = await res.json();
+      if (data.ok && Array.isArray(data.photos) && data.photos.length) {
+        box.querySelectorAll(":scope > img").forEach(img => img.remove());
+        data.photos.forEach((p, i) => {
+          const img = document.createElement("img");
+          img.src = p.url;
+          img.alt = p.alt || "本月活動";
+          img.decoding = "async";
+          if (i === 0) img.classList.add("is-on");
+          else img.loading = "lazy";
+          box.insertBefore(img, dots);
+        });
+      }
+    } catch (err) {
+      console.warn("讀不到雲端硬碟的活動照片，改用網頁裡的照片", err);
+    }
+  }
+
+  // 2. 輪播
+  const imgs = [...box.querySelectorAll(":scope > img")];
+  if (!imgs.length) return;
+  if (!imgs.some(i => i.classList.contains("is-on"))) imgs[0].classList.add("is-on");
+  if (imgs.length < 2) { dots.innerHTML = ""; return; }
+  let now = imgs.findIndex(i => i.classList.contains("is-on"));
+  dots.innerHTML = imgs.map((img, i) =>
+    `<button type="button" aria-label="第 ${i + 1} 張，共 ${imgs.length} 張"></button>`).join("");
+  const btns = [...dots.children];
+  function show(i) {
+    now = (i + imgs.length) % imgs.length;
+    imgs.forEach((img, k) => img.classList.toggle("is-on", k === now));
+    btns.forEach((b, k) => b.setAttribute("aria-current", k === now ? "true" : "false"));
+  }
+  btns.forEach((b, i) => b.addEventListener("click", () => { show(i); restart(); }));
+  let timer = null;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function restart() { clearInterval(timer); if (!still) timer = setInterval(() => show(now + 1), SLIDE_SECONDS * 1000); }
+  box.addEventListener("mouseenter", () => clearInterval(timer));
+  box.addEventListener("mouseleave", restart);
+  box.addEventListener("focusin", () => clearInterval(timer));
+  box.addEventListener("focusout", restart);
+  show(now); restart();
+});
+</script>
+
+
+<style>
+/* 首屏的去背布丁船：放在大標題下面（桌機在左半邊，手機在標題和說明之間）
+   想調大小改 --pudding-width，數字越大圖越大
+   想調角度改 --pudding-tilt：負數往左傾、正數往右傾 */
+:root { --pudding-width: 150px; --pudding-tilt: -10deg; }
+/* 首屏原本固定一個螢幕高，加了圖片後讓它跟著內容長高，才不會壓到菜單 */
+#top .hero--place { height: auto; min-height: 100svh; padding-bottom: 64px; }
+#top .hero--place .hero__text > h1 { grid-row: 1; }
+#top .hero--place .hero__text > .hero-cutout {
+  grid-column: 1 / span 6; grid-row: 2 / span 3; justify-self: start;
+  width: min(100%, var(--pudding-width)); height: auto; margin-top: 24px;
+  transform: rotate(var(--pudding-tilt));
+}
+@media (max-width: 1023px) {
+  #top .hero--place .hero__text > .hero-cutout { width: min(80%, var(--pudding-width)); margin: 0 auto; }
+}
+</style>
+
+
+<style>
+.nav__social { display: flex; align-items: center; gap: 8px; }
+.social-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+.social-link img { display: block; width: 22px; height: 22px; }
+.social-link:hover img { opacity: 0.7; }
+/* 熊熊按鈕：圓角長方形＋上方兩個圓形耳朵（顏色自動跟按鈕一樣，滑鼠移上去也會一起變色）
+   想調整的話改這三個數字 */
+:root {
+  --bear-ear-size: 20px;                       /* 耳朵大小 */
+  --bear-radius: 100px;                         /* 臉（按鈕）的圓角，越大越圓 */
+  --bear-inner-ear: rgba(255, 255, 255, 0.35); /* 耳朵裡面的小圓顏色；不要的話改成 transparent */
+}
+.btn--primary { position: relative; border-radius: var(--bear-radius); overflow: visible; }
+.btn--primary::before,
+.btn--primary::after {
+  content: ""; position: absolute; top: calc(var(--bear-ear-size) * -0.45);
+  width: var(--bear-ear-size); height: var(--bear-ear-size); border-radius: 50%;
+  background-color: inherit;
+  background-image: radial-gradient(circle, var(--bear-inner-ear) 0 34%, transparent 36%);
+  pointer-events: none;
+}
+.btn--primary::before { left: calc(var(--bear-ear-size) * 0.45); }
+.btn--primary::after  { right: calc(var(--bear-ear-size) * 0.45); }
+/* 有箭頭的按鈕原本會把右邊的位置關掉，這裡打開來當右耳 */
+html .btn--primary:has(> .m-arrow)::after { content: ""; display: block; }
+/* 耳朵會比按鈕高一點，留一點空間給它 */
+.btn-row, .nav__actions, .actionbar { padding-top: calc(var(--bear-ear-size) * 0.45); }
+</style>
+
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>喫茶 明：大安區的自家焙煎喫茶店</title>
+<meta name="description" content="每週一自己烘豆，虹吸、手沖和昭和布丁。週二至週日營業，可線上預約座位或外帶取餐。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="喫茶 明：大安區的自家焙煎喫茶店">
+<meta property="og:description" content="虹吸、手沖與昭和布丁，可線上預約座位或外帶取餐。">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<meta name="theme-color" content="#fbf4e4">
+<!-- <link rel="canonical" href="https://[店家網域]/"> -->
+<meta name="site-kind" content="other">
+<meta name="page-type" content="place">
+<meta name="page-kind" content="place">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;500;600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+/* ================================================================
+   顏色設定：只要改這一區的色碼，存檔後在瀏覽器按 Cmd + R 就會看到
+   （每一行冒號後面的 #xxxxxx 就是顏色）
+   ================================================================ */
+:root {
+  /* ── 整體 ── */
+  --page-bg:      #d7c3a2;  /* 整個網頁的背景 */
+  --text:         #5e4a43;  /* 主要文字 */
+  --text-soft:    #5e4a43;  /* 次要文字（說明小字） */
+  --line-color:   #5e4a43;  /* 分隔細線 */
+
+  /* ── 按鈕（全站） ── */
+  --btn-bg:       #ced9d5;  /* 按鈕底色 */
+  --btn-text:     #5e4a43;  /* 按鈕文字 */
+  --btn-hover-bg: #ebf0ec;  /* 滑鼠移到按鈕上時的底色 */
+
+  /* ── 導覽列（最上面那條） ── */
+  --nav-bg:       #5e4a43;  /* 底色 */
+  --nav-text:     #d7c3a2;  /* 選單文字、店名 */
+
+  /* ── 首屏（大照片下面的標題區） ── */
+  --hero-bg:      #d7c3a2;  /* 底色 */
+  --hero-title:     #5e4a43;   /* 大標題「大安區的自家焙煎喫茶店」 */
+  --hero-text:      #5e4a43;   /* 標題旁的說明文字 */
+  --hero-word:    "";  /* 大照片上的大字（字裡面透出照片）；不要的話改成 "" */
+  --hero-veil:    rgb(94, 74, 67, 0.3);  /* 大字以外蓋在照片上的米色薄紗，最後一個數字越小照片越清楚 */
+  --hero-word-depth: 0.9;  /* 字裡面照片的亮度：越小字越深、越明顯（1 = 原本亮度） */
+
+  /* ── 菜單區 ── */
+  --menu-bg:      #d7c3a2;  /* 底色 */
+  --menu-title:   #5e4a43;  /* 區塊標題「咖啡、布丁與拿坡里」 */
+  --menu-label:   #a5583d;  /* 分類小標「咖啡」「點心與輕食」 */
+  --menu-name:    #5e4a43;  /* 品名 */
+  --menu-desc:    #5e4a43;  /* 品名下的描述 */
+  --menu-price:   #5e4a43;  /* 價格 */
+
+  /* ── 營業資訊（地址、時間、座位，在菜單區下方） ── */
+  --visit-label:  #a5583d;  /* 小標「地址」「營業時間」「座位」 */
+  --visit-text:   #5e4a43;  /* 內容文字 */
+
+  /* ── 預約與外帶區 ── */
+  --reserve-bg:          #d7c3a2;  /* 整個區塊的底色 */
+  --form-bg:             #bed7d1;  /* 表單方塊的底色 */
+  --form-text:           #5e4a43;  /* 表單裡的文字 */
+  --input-bg:            #d7c3a2;  /* 輸入框、下拉選單的底色 */
+  --input-border:        #9fb8b2;  /* 輸入框的外框 */
+  --choice-bg:           #d7c3a2;  /* 「內用／外帶」選項，未選取時 */
+  --choice-selected-bg:  #d88760;  /* 「內用／外帶」選項，已選取時 */
+  --choice-selected-text:#2e2118;  /* 已選取選項的文字 */
+  --stepper-bg:          #fbf4e4;  /* 外帶加減按鈕 */
+  --stepper-hover:       #f2cd78;  /* 滑鼠移到加減按鈕上 */
+
+  /* ── 頁尾（最下面整塊） ── */
+  --footer-bg:       #f2cd78;  /* 底色 */
+  --footer-title:    #2e2118;  /* 「預約一個吧台的位子」標題 */
+  --footer-text:     #2e2118;  /* 一般文字、連結 */
+  --footer-soft:     #5a4429;  /* 小字（分類名稱、版權） */
+  --footer-btn-bg:   #a5583d;  /* 頁尾按鈕底色 */
+  --footer-btn-text: #fbf4e4;  /* 頁尾按鈕文字 */
+}
+/* ====================== 顏色設定到此為止 ====================== */
+
+/* 以下把上面的顏色接到網頁各處，通常不用改 */
+:root {
+  --p-bg: var(--page-bg); --p-surface: var(--form-bg); --p-ink: var(--text); --p-muted: var(--text-soft);
+  --p-accent: var(--btn-bg); --p-accent-ink: var(--btn-text); --p-action: var(--btn-bg); --p-action-ink: var(--btn-text);
+  --p-inv-bg: #2e2118; --p-inv-surface: #3a2d24; --p-inv-ink: #fbf4e4; --p-inv-muted: #a79c8f;
+  --p-inv-accent: #f2cd78; --p-inv-accent-ink: #2e2118; --p-inv-action: #f2cd78; --p-inv-action-ink: #2e2118;
+  --font-display: "Chiron GoRound TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-text: "Chiron GoRound TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --display-weight: 400;
+  --display-tracking: 0;
+}
+:root { --line: var(--line-color); }
+.mark { color: var(--logo-mark); }
+.btn--primary:hover { background: var(--btn-hover-bg); }
+.nav { --bg: var(--nav-bg); --ink: var(--nav-text); }
+#top .hero--place { --bg: var(--hero-bg); background: var(--hero-bg); }
+#top .hero--place .hero__text > h1 { color: var(--hero-title); }
+#top .hero--place .hero__lead { color: var(--hero-text); }
+/* 大照片上的鏤空大字：米色薄紗蓋住照片，黑色的字用 screen 混合後等於「挖空」，字裡面就是原本的照片 */
+#top .hero--place > picture.hero__bg { isolation: isolate; }
+#top .hero--place > picture.hero__bg > img { filter: brightness(var(--hero-word-depth)) saturate(1.15); }
+#top .hero--place > picture.hero__bg::after {
+  content: var(--hero-word) / "";
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--hero-veil); color: #fff; mix-blend-mode: multiply;
+  font: 900 min(25vw, 100px)/1 "Chiron GoRound TC", "PingFang TC", sans-serif;
+  letter-spacing: -0.02em; white-space: nowrap; pointer-events: none;
+}
+#menu { background: var(--menu-bg); }
+#menu .section-head h2, #menu .section-head p { color: var(--menu-title); }
+#menu .rows .t-label, #menu .grid .t-label { color: var(--menu-label); }
+#menu .rows__name { color: var(--menu-name); }
+#menu .rows__name small { color: var(--menu-desc); }
+#menu .rows__value { color: var(--menu-price); }
+#menu #visit .t-label { color: var(--visit-label); }
+#menu #visit, #menu #visit .hours dt, #menu #visit .visit__address, #menu #visit .link { color: var(--visit-text); }
+#reserve { background: var(--reserve-bg); }
+#reserve .reserve-form { background: var(--form-bg); color: var(--form-text); --ink: var(--form-text); }
+#reserve .field :is(input, select) { background: var(--input-bg); border-color: var(--input-border); color: var(--text); }
+#reserve .kind-choice label { background: var(--choice-bg); border-color: var(--input-border); color: var(--text); }
+#reserve .kind-choice label:has(input:checked) { background: var(--choice-selected-bg); border-color: var(--choice-selected-bg); color: var(--choice-selected-text); }
+#reserve .stepper button { background: var(--stepper-bg); border-color: var(--input-border); color: var(--text); }
+#reserve .stepper button:hover { background: var(--stepper-hover); }
+#contact.closing { --bg: var(--footer-bg); --ink: var(--footer-text); --muted: var(--footer-soft);
+  --action: var(--footer-btn-bg); --action-ink: var(--footer-btn-text);
+  --line: color-mix(in oklab, var(--footer-text) 18%, transparent); background: var(--footer-bg); color: var(--footer-text); }
+#contact .closing__cta h2 { color: var(--footer-title); }
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/picture-develops/moment.js">
+<style>
+  .rows .rows__name small { display: block; font-weight: 400; color: var(--muted); font-size: 16px; line-height: 24px; }
+  #menu .rows__value, .takeout__price { font-variant-numeric: tabular-nums; }
+  /* the reserve form beside its photograph, on --g-alt */
+  .reserve-form { background: var(--p-surface); padding: var(--s-7); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-content: start; }
+  .reserve-form .field { margin: 0; }
+  .kind-choice label { white-space: nowrap; }
+  .reserve-form .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+  .reserve-form select, .reserve-form input[type="text"], .reserve-form input[type="tel"] { width: 100%; }
+  .kind-choice { display: flex; gap: var(--s-3); border: 0; margin: 0 0 var(--s-4); padding: 0; }
+  .kind-choice legend { font-size: 14px; margin-bottom: var(--s-2); }
+  .kind-choice label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
+    border: 1px solid var(--line); background: var(--p-bg); cursor: pointer; font-size: 16px; }
+  .kind-choice input { accent-color: var(--p-accent); }
+  .takeout { display: grid; gap: 0; margin: 0 0 var(--s-4); padding: 0; border: 0; }
+  .takeout[hidden] { display: none; }
+  .takeout legend { font-size: 14px; margin-bottom: var(--s-2); }
+  .takeout__row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
+    min-height: 44px; border-bottom: 1px solid var(--line); font-size: 16px; }
+  .takeout__name { flex: 1; }
+  .stepper { display: inline-flex; align-items: center; gap: 4px; }
+  .stepper button { width: 44px; height: 44px; border: 1px solid var(--line); background: var(--p-bg);
+    color: var(--ink); font-size: 18px; cursor: pointer; }
+  .stepper output { min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+  .takeout__total { text-align: right; padding-top: var(--s-3); font-size: 16px; }
+  #peopleField[hidden] + .field { grid-column: 1 / -1; }
+  /* opening the takeout list may run past one screen: let the section grow instead of overlapping the footer */
+  #reserve:has(#takeout:not([hidden])) { height: auto; min-height: calc(var(--h, 1) * 100svh); }
+  .actionbar.is-off { display: none !important; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  @media (max-width: 479px) {
+    /* small phones: the two choices share the row, each item's name gets its own line, date and time stack */
+    .kind-choice { gap: 8px; }
+    .kind-choice label { flex: 1 1 0; justify-content: center; padding: 0 8px; }
+    .takeout__row { flex-wrap: wrap; row-gap: 0; padding: 8px 0; }
+    .takeout__name { flex: 1 1 100%; }
+    .takeout__price { margin-right: auto; color: var(--muted); }
+    .reserve-form .form-row { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 639px) {
+    .reserve-form { padding: var(--s-5); }
+    #menu { --hm: 2; }
+    #menu .pl-photo > img { aspect-ratio: 16 / 9; }
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #menu { --h: 2; }
+    #menu .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #menu .grid > :not(.pl-photo) { grid-column: auto; }
+    #menu .grid > .pl-photo { grid-column: 1 / -1; order: -1; }
+    #menu .visit__cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #reserve { --h: 2; }
+  }
+</style>
+<style>
+/* 首頁大圖：滿版，高度跟著照片原本的比例走
+   1206 和 763 是照片的寬和高（換照片時改成新照片的寬和高）
+   180px 是在桌機上，照片下方留給標題和按鈕的空間；數字越小照片越高 */
+#top .hero--place { --photo: min(calc(100vw * 763 / 1206), calc(100svh - var(--nav) - 180px)); }
+/* 照片被裁切時，從哪裡開始裁：第二個數字越小越靠上（30% 能看到櫻桃） */
+#top .hero--place > picture.hero__bg > img { object-position: 50% 30% !important; }
+@media (max-width: 639px) {
+  /* 手機：照片完整顯示，不裁切 */
+  #top .hero--place { --photo: calc(100vw * 763 / 1206); grid-template-rows: calc(var(--photo) + var(--hgap)) auto;
+                      height: auto; min-height: 0; padding-bottom: 64px; }
+  #top .hero--place > .hero__bg { height: var(--photo); }
+}
+</style>
+
+
+</head>
+<body>
+<!-- type: place (cafe, a Japanese kissaten), short page: 4 library frames on disk (under 8)
+     deal: hero place (never dealt), nav nav-split, footer footer-columns, rhythm space, buttons solid, mark arc;
+     close close-photo; the offer's composition and the place: not used (short page); type moment: not used (short page);
+     palette: the client's own colours via start.mjs brand (cream paper, coffee-brown ink, the oxblood of a kissaten's velvet chairs)
+     type: vollkorn (Vollkorn / Work Sans) with Noto Serif TC / Noto Sans TC for the Chinese text
+     moments: picture-develops on the menu section's photograph -->
+
+<header class="nav nav--split">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">跳到主要內容</a>
+    <a class="nav__logo" href="#top"></span>94 I's Cafe</a>
+    <nav class="nav__links" aria-label="主選單">
+      <div class="nav__item"><a class="nav__link" href="#menu">菜單</a></div>
+      <div class="nav__item"><a class="nav__link" href="reserve.html">預約與外帶</a></div>
+            <div class="nav__item"><a class="nav__link social-link" href="https://www.instagram.com/94iscafe_/" target="_blank" rel="noopener" aria-label="Instagram"><img src="assets/img/instagram.png" alt="" width="22" height="22"></a></div>
+      <div class="nav__item"><a class="nav__link social-link" href="https://www.threads.com/@94iscafe_" target="_blank" rel="noopener" aria-label="Threads"><img src="assets/img/threads.png" alt="" width="22" height="22"></a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="reserve.html">預約座位</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="選單">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--place" data-enter aria-labelledby="hero-h">
+      <div class="hero__bg hero-slides" data-phone-fill role="region" aria-roledescription="輪播" aria-label="本月活動">
+      <p class="hero-slides__tag">本月活動</p>
+      <!-- 照片：想放幾張就放幾張，一張一行；alt 寫這張照片在說什麼 -->
+      <img class="is-on" src="assets/img/event-1.jpg" alt="本月活動 1">
+      <img src="assets/img/event-2.jpg" alt="本月活動 2">
+      <img src="assets/img/event-3.jpg" alt="本月活動 3">
+      <div class="hero-slides__dots"></div>
+    </div>
+
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__text">
+        <h1 id="hero-h">高雄最好吃的布丁船</h1>
+         <!-- <img class="hero-cutout" src="assets/img/dissert.png" width="300" height="300" alt="布丁船：布丁、冰淇淋、水果和貓咪餅乾"> -->
+        <p class="hero__lead">每個月店休時間不同，來電之前請先查看店休表！</p>
+        <div class="btn-row"><a class="btn btn--primary" href="https://www.instagram.com/p/Dd6mZmUpcvQ/?bqrl=d3F1Y2R4eGk1aTQ%3D" target="_blank" rel="noopener">查看店休表<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="menu" aria-labelledby="menu-h" style="--h: 1">
+    <div class="wrap">
+            <div class="section-head">
+        <h2 id="menu-h">菜單</h2>
+        <p>快來看看有什麼好吃的！</p>
+      </div>
+      <nav class="menu-jump" aria-label="菜單分類">
+        <a href="#menu-soda">漂浮泡泡</a><a href="#menu-food">有點餓ㄟ</a><a href="#menu-coconut">消暑椰子糖</a><a href="#menu-latte">喝拿鐵</a><a href="#menu-milk">歐蕾系列</a><a href="#menu-coffee">喝咖啡</a>
+      </nav>
+
+      <article class="menu-cat" id="menu-coffee" aria-labelledby="menu-coffee-h">
+        <div class="menu-cat__text">
+          <p class="menu-cat__en" lang="en">cafe</p>
+          <h3 id="menu-coffee-h">喝咖啡</h3>
+          <ul class="rows">
+            <li><span class="rows__name">I's 美式<small>冰／熱</small></span><span class="rows__value">$90</span></li>
+            <li><span class="rows__name">蜜桃冰美式 ★</span><span class="rows__value">$120</span></li>
+            <li><span class="rows__name">桑椹冰美式 ★</span><span class="rows__value">$120</span></li>
+            <li><span class="rows__name">玫瑰冰美式 ★</span><span class="rows__value">$120</span></li>
+            <li><span class="rows__name">生椰冰美式</span><span class="rows__value">$120</span></li>
+            <li><span class="rows__name">西西里檸檬冰美式 ★</span><span class="rows__value">$120</span></li>
+          </ul>
+          <p class="menu-cat__note">★ 可以換氣泡水，＋$10</p>
+        </div>
+        <figure class="menu-cat__photo"><img src="assets/img/menu-coffee.jpg" width="1200" height="900" alt="咖啡" loading="lazy" decoding="async"></figure>
+      </article>
+
+      <article class="menu-cat" id="menu-soda" aria-labelledby="menu-soda-h">
+        <div class="menu-cat__text">
+          <p class="menu-cat__en" lang="en">soda</p>
+          <h3 id="menu-soda-h">漂浮泡泡</h3>
+          <ul class="rows">
+            <li><span class="rows__name">哈密瓜茉莉泡泡</span><span class="rows__value">$160</span></li>
+            <li><span class="rows__name">彈珠汽水<!-- 名稱前半段在原本的菜單圖上被遮住，請確認 --></span><span class="rows__value">$160</span></li>
+            <li><span class="rows__name">蜜桃泡泡</span><span class="rows__value">$130</span></li>
+            <li><span class="rows__name">玫瑰泡泡</span><span class="rows__value">$130</span></li>
+          </ul>
+        </div>
+        <figure class="menu-cat__photo"><img src="assets/img/menu-soda.jpg" width="1200" height="900" alt="漂浮泡泡氣泡飲" loading="lazy" decoding="async"></figure>
+      </article>
+      <article class="menu-cat" id="menu-food" aria-labelledby="menu-food-h">
+        <div class="menu-cat__text">
+          <p class="menu-cat__en" lang="en">food &amp; dessert</p>
+          <h3 id="menu-food-h">有點餓ㄟ</h3>
+          <ul class="rows">
+            <li><span class="rows__name">滿滿的蛋沙拉吐司</span><span class="rows__value">$120</span></li>
+            <li><span class="rows__name">四季豆豬肉水餃</span><span class="rows__value">$100</span></li>
+            <li><span class="rows__name">剝皮辣椒豬肉水餃</span><span class="rows__value">$120</span></li>
+            <li><span class="rows__name">辣辣波浪乾拌麵</span><span class="rows__value">$120</span></li>
+            <li><span class="rows__name">脆脆蔥油乾拌麵</span><span class="rows__value">$120</span></li>
+          </ul>
+          <p class="menu-cat__note">拌麵和吐司都可以加蝦，＋$20</p>
+        </div>
+        <figure class="menu-cat__photo"><img src="assets/img/menu-food.jpg" width="1200" height="900" alt="餐點與點心" loading="lazy" decoding="async"></figure>
+      </article>
+      <article class="menu-cat" id="menu-coconut" aria-labelledby="menu-coconut-h">
+        <div class="menu-cat__text">
+          <p class="menu-cat__en" lang="en">coconut water</p>
+          <h3 id="menu-coconut-h">消暑椰子糖</h3>
+          <ul class="rows">
+            <li><span class="rows__name">開心椰子糖<small>開心果奶蓋、開心果碎、椰子水</small></span><span class="rows__value">$130</span></li>
+            <li><span class="rows__name">抹茶椰子糖<small>抹茶奶蓋、波羅蜜脆脆、椰子水</small></span><span class="rows__value">$120</span></li>
+          </ul>
+        </div>
+        <figure class="menu-cat__photo"><img src="assets/img/menu-coconut.jpg" width="1200" height="900" alt="椰子糖飲品" loading="lazy" decoding="async"></figure>
+      </article>
+      <article class="menu-cat" id="menu-latte" aria-labelledby="menu-latte-h">
+        <div class="menu-cat__text">
+          <p class="menu-cat__en" lang="en">latte</p>
+          <h3 id="menu-latte-h">喝拿鐵</h3>
+          <ul class="rows">
+            <li><span class="rows__name">I's 拿鐵</span><span class="rows__value">$90</span></li>
+            <li><span class="rows__name">黑糖拿鐵</span><span class="rows__value">$130</span></li>
+            <li><span class="rows__name">榛果拿鐵</span><span class="rows__value">$130</span></li>
+            <li><span class="rows__name">焦糖拿鐵</span><span class="rows__value">$130</span></li>
+            <li><span class="rows__name">卡布奇諾</span><span class="rows__value">$90</span></li>
+            <li><span class="rows__name">開心拿鐵</span><span class="rows__value">$150</span></li>
+            <li><span class="rows__name">芝麻拿鐵</span><span class="rows__value">$135</span></li>
+            <li><span class="rows__name">摩卡奇諾</span><span class="rows__value">$135</span></li>
+          </ul>
+          <p class="menu-cat__note">以上都可以換燕麥奶，＋$15</p>
+        </div>
+        <figure class="menu-cat__photo"><img src="assets/img/menu-latte.jpg" width="1200" height="900" alt="拿鐵" loading="lazy" decoding="async"></figure>
+      </article>
+      <article class="menu-cat" id="menu-milk" aria-labelledby="menu-milk-h">
+        <div class="menu-cat__text">
+          <p class="menu-cat__en" lang="en">milk</p>
+          <h3 id="menu-milk-h">歐蕾系列</h3>
+          <ul class="rows">
+            <li><span class="rows__name">伯爵鮮奶茶</span><span class="rows__value">$100</span></li>
+            <li><span class="rows__name">黑糖伯爵鮮奶茶</span><span class="rows__value">$120</span></li>
+            <li><span class="rows__name">榛果伯爵鮮奶茶</span><span class="rows__value">$130</span></li>
+            <li><span class="rows__name">焦糖伯爵鮮奶茶</span><span class="rows__value">$130</span></li>
+            <li><span class="rows__name">抹茶歐蕾</span><span class="rows__value">$130</span></li>
+            <li><span class="rows__name">焙茶歐蕾</span><span class="rows__value">$130</span></li>
+            <li><span class="rows__name">抹茶草莓歐蕾</span><span class="rows__value">$150</span></li>
+            <li><span class="rows__name">桑椹歐蕾</span><span class="rows__value">$110</span></li>
+            <li><span class="rows__name">可可歐蕾</span><span class="rows__value">$110</span></li>
+          </ul>
+          <p class="menu-cat__note">以上都可以換燕麥奶，＋$15</p>
+        </div>
+        <figure class="menu-cat__photo"><img src="assets/img/menu-milk.jpg" width="1200" height="900" alt="歐蕾與鮮奶茶" loading="lazy" decoding="async"></figure>
+      </article>
+
+      <div class="visit visit--cols" id="visit" data-place="visit" style="margin-top: var(--s-6)">
+        <div class="visit__cols">
+          <div class="visit__col stack-4">
+            <p class="t-label">地址</p>
+            <address class="visit__address">吉林街 94 號 1 樓<br>高雄市三民區</address>
+            <a class="link" href="https://share.google/6gztFyh7zWad49T6n">規劃路線</a>
+          </div>
+          <!-- <div class="visit__col">
+            <p class="t-label">營業時間</p>
+            <dl class="hours" data-tz="Asia/Taipei" data-assumed><dt>週二至週五</dt><dd>10:00–19:00</dd><dt>週六、週日</dt><dd>9:00–19:00</dd><dt>週一</dt><dd>公休</dd></dl>
+          </div> -->
+          <div class="visit__col">
+            <p class="t-label">座位</p>
+            <p data-assumed>吧台 15 席。外帶請先<a class="link" href="reserve.html#order">線上下單</a>，到店付款。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--photo">
+      <div class="section-head--split">
+        <div><h2 id="close-h">預約一個吧台的位子</h2><p class="t-lead">不定時公休，公休請看 instagram 置頂貼文</p></div>
+        <a class="btn btn--primary" href="https://www.instagram.com/94iscafe_/" target="_blank" rel="noopener">查看店休<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <div class="close__media"><img src="assets/img/photo-m147143894-1200.webp" srcset="assets/img/photo-m147143894-1200.webp 1200w" sizes="(max-width: 639px) 175vw, 100vw" width="1200" height="857" alt="哈密瓜奶油蘇打和布丁拼盤" loading="lazy" decoding="async" style="object-position: 30% 30%"></div>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+         <a class="nav__logo" href="#top"><img class="logo-bear" src="assets/img/logo-bear.png" alt="" width="189" height="160">94 I's Cafe</a>
+          <p class="footer__lede">高雄最好吃的布丁船</p>
+        </div>
+        <div class="span-2 footer__col"><h3 style="font-weight: 600;">菜單</h3><ul><li><a href="#menu">咖啡</a></li><li><a href="#menu">點心與輕食</a></li></ul></div>
+       <!-- <div class="span-2 footer__col"><h3>來店</h3><ul><li><a href="#visit">營業時間</a></li><li><a href="#visit">地址</a></li></ul></div> -->
+        <div class="span-2 footer__col"><h3>預約</h3><ul><li><a href="reserve.html">內用訂位</a></li><li><a href="reserve.html#order">外帶取餐</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 94 I's cafe</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<nav class="actionbar" aria-label="快速動作">
+  <a class="btn btn--primary" href="reserve.html">預約座位</a>
+</nav>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+</body>
+</html>

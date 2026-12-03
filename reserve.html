@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-Hant" data-type="place" data-radius="sharp" data-buttons="solid" data-motion>
+
+
+<style>
+
+  /* 預約表單的圓角：想調圓的程度改這三個數字 */
+:root {
+  --form-radius: 24px;   /* 整個綠色表單方塊 */
+  --field-radius: 12px;  /* 日期、時段、人數、姓名、手機的輸入框 */
+  --choice-radius: 999px; /* 「內用訂位／外帶取餐」選項（999px = 膠囊形） */
+}
+#reserve .reserve-form { border-radius: var(--form-radius); }
+#reserve .field :is(input, select) { border-radius: var(--field-radius); }
+#reserve .kind-choice label { border-radius: var(--choice-radius); }
+#reserve .stepper button { border-radius: 50%; }
+#reserve .grid > .pl-photo { align-self: center; }
+
+/* 熊熊按鈕：圓角長方形＋上方兩個圓形耳朵（顏色自動跟按鈕一樣，滑鼠移上去也會一起變色）
+   想調整的話改這三個數字 */
+:root {
+  --bear-ear-size: 20px;                       /* 耳朵大小 */
+  --bear-radius: 100px;                         /* 臉（按鈕）的圓角，越大越圓 */
+  --bear-inner-ear: rgba(255, 255, 255, 0.35); /* 耳朵裡面的小圓顏色；不要的話改成 transparent */
+}
+.btn--primary { position: relative; border-radius: var(--bear-radius); overflow: visible; }
+.btn--primary::before,
+.btn--primary::after {
+  content: ""; position: absolute; top: calc(var(--bear-ear-size) * -0.45);
+  width: var(--bear-ear-size); height: var(--bear-ear-size); border-radius: 50%;
+  background-color: inherit;
+  background-image: radial-gradient(circle, var(--bear-inner-ear) 0 34%, transparent 36%);
+  pointer-events: none;
+}
+.btn--primary::before { left: calc(var(--bear-ear-size) * 0.35); }
+.btn--primary::after  { right: calc(var(--bear-ear-size) * 0.35); }
+/* 有箭頭的按鈕原本會把右邊的位置關掉，這裡打開來當右耳 */
+html .btn--primary:has(> .m-arrow)::after { content: ""; display: block; }
+/* 耳朵會比按鈕高一點，留一點空間給它 */
+.btn-row, .nav__actions, .actionbar { padding-top: calc(var(--bear-ear-size) * 0.45); }
+
+/* 圖標 */
+html .nav__logo { display: inline-flex; align-items: center; gap: 10px; }
+html .logo-bear { height: 40px; width: auto; display: block; }
+.social-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+.social-link img { display: block; width: 22px; height: 22px; }
+.social-link:hover img { opacity: 0.7; }
+
+
+</style>
+
+
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>預約座位或外帶取餐｜94 I's Cafe</title>
+<meta name="description" content="線上預約 94 I's cafe 的座位，或先點好外帶、到店取餐付款。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="預約座位或外帶取餐｜94 I's Cafe">
+<meta property="og:description" content="虹吸、手沖與昭和布丁，可線上預約座位或外帶取餐。">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<meta name="theme-color" content="#fbf4e4">
+<!-- <link rel="canonical" href="https://[店家網域]/"> -->
+<meta name="site-kind" content="other">
+<meta name="page-type" content="place">
+<meta name="page-kind" content="place">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+/* ================================================================
+   顏色設定：只要改這一區的色碼，存檔後在瀏覽器按 Cmd + R 就會看到
+   （每一行冒號後面的 #xxxxxx 就是顏色）
+   ================================================================ */
+:root {
+  /* ── 整體 ── */
+  --page-bg:      #5e4a43;  /* 整個網頁的背景 */
+  --text:         #5e4a43; /* 主要文字 */
+  --text-soft:    #5e4a43;   /* 次要文字（說明小字） */
+  --line-color:   #dccaa9;  /* 分隔細線 */
+
+  /* ── 按鈕（全站） ── */
+  --btn-bg:       #a5583d;  /* 按鈕底色 */
+  --btn-text:     #e6d4b8;  /* 按鈕文字 */
+  --btn-hover-bg: #bc6446;  /* 滑鼠移到按鈕上時的底色 */
+  --logo-mark:    #bc6446;  /* 店名旁的拱形標誌 */
+
+  /* ── 導覽列（最上面那條） ── */
+  --nav-bg:       #5e4a43; /* 底色 */
+  --nav-text:     #d7c3a2;  /* 選單文字、店名 */
+
+  /* ── 首屏（大照片下面的標題區） ── */
+  --hero-bg:      #5e4a43;  /* 底色 */
+  --hero-title:   #d7c3a2;  /* 大標題「大安區的自家焙煎喫茶店」 */
+  --hero-text:    #d7c3a2;  /* 標題旁的說明文字 */
+
+  /* ── 菜單區 ── */
+  --menu-bg:      #d7c3a2;   /* 底色 */
+  --menu-title:   #2e2118;  /* 區塊標題「咖啡、布丁與拿坡里」 */
+  --menu-label:   #a5583d;  /* 分類小標「咖啡」「點心與輕食」 */
+  --menu-name:    #2e2118;  /* 品名 */
+  --menu-desc:    #695134;  /* 品名下的描述 */
+  --menu-price:   #2e2118;  /* 價格 */
+
+  /* ── 營業資訊（地址、時間、座位，在菜單區下方） ── */
+  --visit-label:  #a5583d;  /* 小標「地址」「營業時間」「座位」 */
+  --visit-text:   #2e2118;  /* 內容文字 */
+
+  /* ── 預約與外帶區 ── */
+  --reserve-bg:          #d7c3a2;  /* 整個區塊的底色 */
+  --form-bg:             #bed7d1;  /* 表單方塊的底色 */
+  --form-text:           #2e2118;  /* 表單裡的文字 */
+  --input-bg:            #fbf4e4;  /* 輸入框、下拉選單的底色 */
+  --input-border:        #9fb8b2;  /* 輸入框的外框 */
+  --choice-bg:           #fbf4e4;  /* 「內用／外帶」選項，未選取時 */
+  --choice-selected-bg:  #d88760;  /* 「內用／外帶」選項，已選取時 */
+  --choice-selected-text:#2e2118;  /* 已選取選項的文字 */
+  --stepper-bg:          #fbf4e4;  /* 外帶加減按鈕 */
+  --stepper-hover:       #f2cd78;  /* 滑鼠移到加減按鈕上 */
+
+  /* ── 頁尾（最下面整塊） ── */
+  --footer-bg:       #f2cd78;  /* 底色 */
+  --footer-title:    #2e2118;  /* 「預約一個吧台的位子」標題 */
+  --footer-text:     #2e2118;  /* 一般文字、連結 */
+  --footer-soft:     #5a4429;  /* 小字（分類名稱、版權） */
+  --footer-btn-bg:   #a5583d;  /* 頁尾按鈕底色 */
+  --footer-btn-text: #fbf4e4;  /* 頁尾按鈕文字 */
+}
+/* ====================== 顏色設定到此為止 ====================== */
+
+/* 以下把上面的顏色接到網頁各處，通常不用改 */
+:root {
+  --p-bg: var(--page-bg); --p-surface: var(--form-bg); --p-ink: var(--text); --p-muted: var(--text-soft);
+  --p-accent: var(--btn-bg); --p-accent-ink: var(--btn-text); --p-action: var(--btn-bg); --p-action-ink: var(--btn-text);
+  --p-inv-bg: #2e2118; --p-inv-surface: #3a2d24; --p-inv-ink: #fbf4e4; --p-inv-muted: #a79c8f;
+  --p-inv-accent: #f2cd78; --p-inv-accent-ink: #2e2118; --p-inv-action: #f2cd78; --p-inv-action-ink: #2e2118;
+  --font-display: "Chiron GoRound TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-text: "Chiron GoRound TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --display-weight: 400;
+  --display-tracking: 0;
+}
+:root { --line: var(--line-color); }
+.mark { color: var(--logo-mark); }
+.btn--primary:hover { background: var(--btn-hover-bg); }
+.nav { --bg: var(--nav-bg); --ink: var(--nav-text); }
+#top .hero--place { --bg: var(--hero-bg); background: var(--hero-bg); }
+#top .hero--place .hero__text > h1 { color: var(--hero-title); }
+#top .hero--place .hero__lead { color: var(--hero-text); }
+#menu { background: var(--menu-bg); }
+#menu .section-head h2, #menu .section-head p { color: var(--menu-title); }
+#menu .rows .t-label, #menu .grid .t-label { color: var(--menu-label); }
+#menu .rows__name { color: var(--menu-name); }
+#menu .rows__name small { color: var(--menu-desc); }
+#menu .rows__value { color: var(--menu-price); }
+#menu #visit .t-label { color: var(--visit-label); }
+#menu #visit, #menu #visit .hours dt, #menu #visit .visit__address, #menu #visit .link { color: var(--visit-text); }
+#reserve { background: var(--reserve-bg); }
+#reserve .reserve-form { background: var(--form-bg); color: var(--form-text); --ink: var(--form-text); }
+#reserve .field :is(input, select) { background: var(--input-bg); border-color: var(--input-border); color: var(--text); }
+#reserve .kind-choice label { background: var(--choice-bg); border-color: var(--input-border); color: var(--text); }
+#reserve .kind-choice label:has(input:checked) { background: var(--choice-selected-bg); border-color: var(--choice-selected-bg); color: var(--choice-selected-text); }
+#reserve .stepper button { background: var(--stepper-bg); border-color: var(--input-border); color: var(--text); }
+#reserve .stepper button:hover { background: var(--stepper-hover); }
+#contact.closing { --bg: var(--footer-bg); --ink: var(--footer-text); --muted: var(--footer-soft);
+  --action: var(--footer-btn-bg); --action-ink: var(--footer-btn-text);
+  --line: color-mix(in oklab, var(--footer-text) 18%, transparent); background: var(--footer-bg); color: var(--footer-text); }
+#contact .closing__cta h2 { color: var(--footer-title); }
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<style>
+  .rows .rows__name small { display: block; font-weight: 400; color: var(--muted); font-size: 16px; line-height: 24px; }
+  #menu .rows__value, .takeout__price { font-variant-numeric: tabular-nums; }
+  /* the reserve form beside its photograph, on --g-alt */
+  .reserve-form { background: var(--p-surface); padding: var(--s-7); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-content: start; }
+  .reserve-form .field { margin: 0; }
+  .kind-choice label { white-space: nowrap; }
+  .reserve-form .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+  .reserve-form select, .reserve-form input[type="text"], .reserve-form input[type="tel"] { width: 100%; }
+  .kind-choice { display: flex; gap: var(--s-3); border: 0; margin: 0 0 var(--s-4); padding: 0; }
+  .kind-choice legend { font-size: 14px; margin-bottom: var(--s-2); }
+  .kind-choice label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
+    border: 1px solid var(--line); background: var(--p-bg); cursor: pointer; font-size: 16px; }
+  .kind-choice input { accent-color: var(--p-accent); }
+  .takeout { display: grid; gap: 0; margin: 0 0 var(--s-4); padding: 0; border: 0; }
+  .takeout[hidden] { display: none; }
+  .takeout legend { font-size: 14px; margin-bottom: var(--s-2); }
+  .takeout__row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
+    min-height: 44px; border-bottom: 1px solid var(--line); font-size: 16px; }
+  .takeout__name { flex: 1; }
+  .stepper { display: inline-flex; align-items: center; gap: 4px; }
+  .stepper button { width: 44px; height: 44px; border: 1px solid var(--line); background: var(--p-bg);
+    color: var(--ink); font-size: 18px; cursor: pointer; }
+  .stepper output { min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+  .takeout__group { margin: 16px 0 0; padding-bottom: 4px; font-size: 14px; font-weight: 500; color: var(--btn-bg); border-bottom: 1px solid var(--line); }
+  .takeout__group:first-child { margin-top: 0; }
+  .takeout__total { text-align: right; padding-top: var(--s-3); font-size: 16px; }
+  #peopleField[hidden] + .field { grid-column: 1 / -1; }
+  /* opening the takeout list may run past one screen: let the section grow instead of overlapping the footer */
+  #reserve:has(#takeout:not([hidden])) { height: auto; min-height: calc(var(--h, 1) * 100svh); }
+  .actionbar.is-off { display: none !important; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  @media (max-width: 479px) {
+    /* small phones: the two choices share the row, each item's name gets its own line, date and time stack */
+    .kind-choice { gap: 8px; }
+    .kind-choice label { flex: 1 1 0; justify-content: center; padding: 0 8px; }
+    .takeout__row { flex-wrap: wrap; row-gap: 0; padding: 8px 0; }
+    .takeout__name { flex: 1 1 100%; }
+    .takeout__price { margin-right: auto; color: var(--muted); }
+    .reserve-form .form-row { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 639px) {
+    .reserve-form { padding: var(--s-5); }
+    #menu { --hm: 2; }
+    #menu .pl-photo > img { aspect-ratio: 16 / 9; }
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #menu { --h: 2; }
+    #menu .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #menu .grid > :not(.pl-photo) { grid-column: auto; }
+    #menu .grid > .pl-photo { grid-column: 1 / -1; order: -1; }
+    #menu .visit__cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #reserve { --h: 2; }
+  }
+</style>
+<style>
+  /* the booking page: the section starts under the fixed nav and grows with the form */
+  #reserve { height: auto !important; min-height: 100svh; padding-top: calc(var(--nav, 72px) + 48px); padding-bottom: 96px; }
+  #reserve .section-head h1 { font-size: clamp(32px, 4vw, 48px); line-height: 1.15; margin: 0; }
+  .page-footer { background: var(--footer-bg); color: var(--footer-text); padding: 56px 0 32px; }
+  .page-footer a { color: var(--footer-text); }
+  .page-footer .row { display: flex; flex-wrap: wrap; gap: 16px 40px; align-items: baseline; justify-content: space-between; }
+  .page-footer nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+  .page-footer nav a { min-height: 44px; display: inline-flex; align-items: center; }
+  .page-footer small { color: var(--footer-soft); display: block; margin-top: 24px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header class="nav nav--split">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#reserve">跳到主要內容</a>
+    <a class="nav__logo" href="index.html">94 I's Cafe</a>
+    <nav class="nav__links" aria-label="主選單">
+      <div class="nav__item"><a class="nav__link" href="index.html#menu">菜單</a></div>
+            <div class="nav__item"><a class="nav__link social-link" href="https://www.instagram.com/94iscafe_/" target="_blank" rel="noopener" aria-label="Instagram"><img src="assets/img/instagram.png" alt="" width="22" height="22"></a></div>
+      <div class="nav__item"><a class="nav__link social-link" href="https://www.threads.com/@94iscafe_" target="_blank" rel="noopener" aria-label="Threads"><img src="assets/img/threads.png" alt="" width="22" height="22"></a></div>
+      <div class="nav__item"><a class="nav__link" href="reserve.html" aria-current="page">預約與外帶</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="index.html">回到首頁</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="選單">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="section" id="reserve" aria-labelledby="reserve-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h1 id="reserve-h">預約座位或外帶取餐</h1>
+        <p>送出後會直接排進店裡的行事曆，到店付款。</p>
+      </div>
+      <div class="grid grid--top">
+        
+        <form class="form reserve-form span-6" id="reserveForm" action="mailto:hello@kissa-ming.example" method="post" enctype="text/plain" data-fix="還有 {n} 個欄位要修正。" novalidate>
+          <fieldset class="kind-choice">
+            <legend>內用或外帶</legend>
+            <label><input type="radio" name="kind" value="reservation" checked> 內用訂位</label>
+            <label><input type="radio" name="kind" value="order"> 外帶取餐</label>
+          </fieldset>
+          <fieldset class="takeout" id="takeout" hidden>
+            <legend>外帶品項</legend>
+            <div id="takeoutRows"></div>
+            <p class="takeout__total">合計 NT$ <span id="takeoutTotal">0</span></p>
+            <p class="field__error" id="takeout-err" hidden>請至少選一樣品項。</p>
+          </fieldset>
+          <div class="form-row">
+            <div class="field"><label for="f-date" id="f-date-label">日期</label>
+              <select id="f-date" name="date" required aria-describedby="f-date-err"></select>
+              <p class="field__error" id="f-date-err" hidden>請選一個營業日。</p></div>
+            <div class="field"><label for="f-time" id="f-time-label">時段</label>
+              <select id="f-time" name="time" required aria-describedby="f-time-err"></select>
+              <p class="field__error" id="f-time-err" hidden>請選一個時段。</p></div>
+          </div>
+          <div class="form-row">
+            <div class="field" id="peopleField"><label for="f-people">人數</label>
+              <select id="f-people" name="people" required aria-describedby="f-people-err">
+                <option value="1">1 位</option><option value="2" selected>2 位</option><option value="3">3 位</option>
+                <option value="4">4 位</option><option value="5">5 位</option><option value="6">6 位</option>
+              </select>
+              <p class="field__error" id="f-people-err" hidden>請選人數。</p></div>
+            <div class="field"><label for="f-name">姓名</label>
+              <input id="f-name" name="name" type="text" autocomplete="name" maxlength="20" required aria-describedby="f-name-err">
+              <p class="field__error" id="f-name-err" hidden>請寫上預約的姓名。</p></div>
+          </div>
+          <div class="field"><label for="f-phone">手機</label>
+            <input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="0912-345-678" required aria-describedby="f-phone-err">
+            <p class="field__error" id="f-phone-err" hidden>請寫 09 開頭的 10 碼手機號碼。</p></div>
+          <div class="hp" aria-hidden="true"><label for="f-website">網站</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
+          <div class="btn-row"><button class="btn btn--primary" type="submit" id="submitBtn">預約座位</button></div>
+          <p class="form__status" role="status" data-form-status></p>
+          <p class="t-small muted">六位以上請直接來店詢問。</p>
+        </form>
+        <figure class="pl-photo pl-photo--end span-6 start-7" style="--pl-r: 1.333"><img src="assets/img/photo-m187311853-1200.webp" srcset="assets/img/photo-m187311853-1200.webp 1200w" sizes="(max-width: 639px) 188vw, (max-width: 1023px) 100vw, 50vw" width="1200" height="800" alt="店員在咖啡機旁壓實濾杯裡的咖啡粉" loading="lazy" decoding="async" data-source="library-057" data-subject="bar" style="object-position: 58% 50%"></figure>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="page-footer">
+  <div class="wrap">
+    <div class="row">
+            <a class="nav__logo" href="index.html"><img class="logo-bear" src="assets/img/logo-bear.png" alt="" width="189" height="160">94 I's Cafe</a>
+      <nav aria-label="頁尾">
+        <a href="index.html#menu">菜單</a>
+      </nav>
+    </div>
+    <small>&copy; 94 I's cafe. </small>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script defer src="reserve.js"></script>
+</body>
+</html>

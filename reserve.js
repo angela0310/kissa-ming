@@ -1,0 +1,240 @@
+/* 預約與外帶表單：送到 Google Apps Script（Code.gs），寫入店家的 Google 日曆和試算表。
+   欄位檢查由 assets/system.js 處理；這支在它之後執行，檢查通過才送出。 */
+
+/* ===== 設定區：部署 Apps Script 後，把網址貼在這裡 ===== */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzMOEWmFsjLgCiUecHiK3SMHqGi0RAQIy1IdxRHc7cOVtDXusiXmNaVWfdjUwVHsi5NQQ/exec"; // 例如 "https://script.google.com/macros/s/xxxxx/exec"
+
+// 外帶品項：依分類分組（和首頁菜單一致；改價格時兩邊都要改）
+const MENU_GROUPS = [
+  { group: "漂浮泡泡", items: [
+    { name: "哈密瓜茉莉泡泡", price: 160 }, { name: "彈珠汽水", price: 160 },
+    { name: "蜜桃泡泡", price: 130 }, { name: "玫瑰泡泡", price: 130 } ] },
+  { group: "有點餓ㄟ", items: [
+    { name: "滿滿的蛋沙拉吐司", price: 120 }, { name: "四季豆豬肉水餃", price: 100 },
+    { name: "剝皮辣椒豬肉水餃", price: 120 }, { name: "辣辣波浪乾拌麵", price: 120 },
+    { name: "脆脆蔥油乾拌麵", price: 120 } ] },
+  { group: "消暑椰子糖", items: [
+    { name: "開心椰子糖", price: 130 }, { name: "抹茶椰子糖", price: 120 } ] },
+  { group: "喝拿鐵", items: [
+    { name: "I's 拿鐵", price: 90 }, { name: "黑糖拿鐵", price: 130 }, { name: "榛果拿鐵", price: 130 },
+    { name: "焦糖拿鐵", price: 130 }, { name: "卡布奇諾", price: 90 }, { name: "開心拿鐵", price: 150 },
+    { name: "芝麻拿鐵", price: 135 }, { name: "摩卡奇諾", price: 135 } ] },
+  { group: "歐蕾系列", items: [
+    { name: "伯爵鮮奶茶", price: 100 }, { name: "黑糖伯爵鮮奶茶", price: 120 }, { name: "榛果伯爵鮮奶茶", price: 130 },
+    { name: "焦糖伯爵鮮奶茶", price: 130 }, { name: "抹茶歐蕾", price: 130 }, { name: "焙茶歐蕾", price: 130 },
+    { name: "抹茶草莓歐蕾", price: 150 }, { name: "桑椹歐蕾", price: 110 }, { name: "可可歐蕾", price: 110 } ] },
+  { group: "喝咖啡", items: [
+    { name: "I's 美式（冰／熱）", price: 90 }, { name: "蜜桃冰美式", price: 120 }, { name: "桑椹冰美式", price: 120 },
+    { name: "玫瑰冰美式", price: 120 }, { name: "生椰冰美式", price: 120 }, { name: "西西里檸檬冰美式", price: 120 } ] },
+];
+const MENU = MENU_GROUPS.flatMap(g => g.items);
+const SLOTS = {
+  weekday: ["10:00","10:30","11:00","11:30","12:00","12:30","13:00","13:30","14:00","14:30","15:00","15:30","16:00","16:30","17:00","17:30","18:00"],
+  weekend: ["9:00","9:30","10:00","10:30","11:00","11:30","12:00","12:30","13:00","13:30","14:00","14:30","15:00","15:30","16:00","16:30","17:00","17:30","18:00"],
+};
+const CLOSED_WEEKDAY = 1;   // 週一公休
+const DAYS_AHEAD = 14;
+/* ======================================================== */
+
+const form = document.getElementById("reserveForm");
+const status = form.querySelector("[data-form-status]");
+const dateSel = form.elements.date;
+const timeSel = form.elements.time;
+const takeout = document.getElementById("takeout");
+const peopleField = document.getElementById("peopleField");
+const submitBtn = document.getElementById("submitBtn");
+const qty = MENU.map(() => 0);
+const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+function fillDates() {
+  const opts = [];
+  for (let i = 0; i <= DAYS_AHEAD; i++) {
+    const d = new Date(); d.setDate(d.getDate() + i);
+    if (d.getDay() === CLOSED_WEEKDAY) continue;
+    if (i === 0 && !slotsFor(ymd(d)).length) continue; // 今天已沒有時段就不列
+    const label = `${d.getMonth() + 1}/${d.getDate()} 週${WEEK[d.getDay()]}${i === 0 ? "（今天）" : ""}`;
+    opts.push(`<option value="${ymd(d)}">${label}</option>`);
+  }
+  dateSel.innerHTML = opts.join("");
+  fillTimes();
+}
+
+function slotsFor(day) {
+  const d = new Date(day + "T00:00:00");
+  const list = (d.getDay() === 0 || d.getDay() === 6) ? SLOTS.weekend : SLOTS.weekday;
+  const now = new Date();
+  if (day !== ymd(now)) return list;
+  return list.filter(t => {
+    const [h, m] = t.split(":").map(Number);
+    return h * 60 + m > now.getHours() * 60 + now.getMinutes() + 30;
+  });
+}
+
+function fillTimes() {
+  const d = new Date(dateSel.value + "T00:00:00");
+  const list = (d.getDay() === 0 || d.getDay() === 6) ? SLOTS.weekend : SLOTS.weekday;
+  const now = new Date();
+  const today = dateSel.value === ymd(now);
+  const ok = list.filter(t => {
+    if (!today) return true;
+    const [h, m] = t.split(":").map(Number);
+    return h * 60 + m > now.getHours() * 60 + now.getMinutes() + 30;
+  });
+  timeSel.innerHTML = ok.length
+    ? ok.map(t => `<option value="${pad(t.split(":")[0])}:${t.split(":")[1]}">${t}</option>`).join("")
+    : `<option value="">今天已沒有時段</option>`;
+}
+
+function renderTakeout() {
+  let i = 0;
+  document.getElementById("takeoutRows").innerHTML = MENU_GROUPS.map(g => `
+    <p class="takeout__group">${g.group}</p>` + g.items.map(m => { const idx = i++; return `
+    <div class="takeout__row">
+      <span class="takeout__name">${m.name}</span>
+      <span class="takeout__price">${m.price}</span>
+      <span class="stepper">
+        <button type="button" data-i="${idx}" data-d="-1" aria-label="${m.name} 少一份">−</button>
+        <output aria-live="polite">${qty[idx]}</output>
+        <button type="button" data-i="${idx}" data-d="1" aria-label="${m.name} 多一份">＋</button>
+      </span>
+    </div>`; }).join("")).join("");
+  document.getElementById("takeoutTotal").textContent = MENU.reduce((s, m, k) => s + m.price * qty[k], 0);
+}
+
+function setKind(kind) {
+  const isOrder = kind === "order";
+  takeout.hidden = !isOrder;
+  peopleField.hidden = isOrder;
+  form.elements.people.required = !isOrder;
+  form.elements.people.disabled = isOrder;
+  document.getElementById("f-date-label").textContent = isOrder ? "取餐日期" : "日期";
+  document.getElementById("f-time-label").textContent = isOrder ? "取餐時段" : "時段";
+  submitBtn.textContent = isOrder ? "送出外帶訂單" : "預約座位";
+}
+
+document.getElementById("takeoutRows").addEventListener("click", e => {
+  const b = e.target.closest("button[data-i]");
+  if (!b) return;
+  const i = Number(b.dataset.i);
+  qty[i] = Math.max(0, Math.min(20, qty[i] + Number(b.dataset.d)));
+  renderTakeout();
+  document.getElementById("takeout-err").hidden = true;
+});
+form.querySelectorAll('input[name="kind"]').forEach(r => r.addEventListener("change", () => setKind(r.value)));
+dateSel.addEventListener("change", fillTimes);
+
+// ===== 欄位檢查 =====
+// 台灣手機：09 開頭共 10 碼；接受 0912-345-678、0912 345 678、+886 912 345 678 等寫法，整理成 0912345678
+function normalizeTwMobile(raw) {
+  let v = String(raw || "").replace(/[\s\-().]/g, "");
+  if (v.startsWith("+886")) v = "0" + v.slice(4);
+  else if (v.startsWith("886") && v.length === 12) v = "0" + v.slice(3);
+  return /^09\d{8}$/.test(v) ? v : null;
+}
+function setFieldError(input, errId, message) {
+  const err = document.getElementById(errId);
+  if (message) {
+    input.setAttribute("aria-invalid", "true");
+    if (err) { err.textContent = message; err.hidden = false; }
+  } else {
+    input.removeAttribute("aria-invalid");
+    if (err) err.hidden = true;
+  }
+}
+// 改欄位時，錯誤提示自動消失
+form.elements.name.addEventListener("input", () => setFieldError(form.elements.name, "f-name-err", ""));
+form.elements.phone.addEventListener("input", () => setFieldError(form.elements.phone, "f-phone-err", ""));
+
+// system.js 先檢查欄位（有錯會 preventDefault），這裡再送出
+form.addEventListener("submit", async e => {
+  if (e.defaultPrevented) return;
+  e.preventDefault();
+  const kind = form.elements.kind.value;
+  const items = MENU.map((m, i) => ({ name: m.name, qty: qty[i], price: m.price })).filter(x => x.qty > 0);
+  if (kind === "order" && !items.length) {
+    document.getElementById("takeout-err").hidden = false;
+    status.textContent = "還有 1 個欄位要修正。";
+    takeout.querySelector("button[data-d='1']").focus();
+    return;
+  }
+  if (!timeSel.value) { status.textContent = "這天已沒有時段，請換一天。"; dateSel.focus(); return; }
+
+  // 姓名、手機檢查
+  const nameVal = form.elements.name.value.trim();
+  const phoneVal = normalizeTwMobile(form.elements.phone.value);
+  const bad = [];
+  if (!nameVal) { setFieldError(form.elements.name, "f-name-err", "請寫上預約的姓名。"); bad.push(form.elements.name); }
+  else setFieldError(form.elements.name, "f-name-err", "");
+  if (!phoneVal) {
+    setFieldError(form.elements.phone, "f-phone-err",
+      form.elements.phone.value.trim() ? "手機號碼格式不對，請寫 09 開頭的 10 碼，例如 0912-345-678。" : "請寫上手機號碼。");
+    bad.push(form.elements.phone);
+  } else setFieldError(form.elements.phone, "f-phone-err", "");
+  if (bad.length) {
+    status.textContent = `還有 ${bad.length} 個欄位要修正。`;
+    bad[0].focus();
+    return;
+  }
+
+  const payload = {
+    type: kind,
+    name: nameVal,
+    phone: phoneVal,
+    note: "",
+    datetime: `${dateSel.value}T${timeSel.value}:00+08:00`,
+    website: form.elements.website.value,
+  };
+  if (kind === "reservation") payload.people = Number(form.elements.people.value);
+  else payload.items = items;
+
+  if (!SCRIPT_URL) {
+    console.log("示範模式，將送出的資料：", payload);
+    status.textContent = "示範模式：還沒設定後端網址，這筆資料沒有送出。";
+    return;
+  }
+
+  const wait = setTimeout(() => { status.textContent = "送出中…"; }, 300);
+  submitBtn.disabled = true;
+  try {
+    const res = await fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+    });
+    const r = await res.json();
+    clearTimeout(wait);
+    if (!r.ok) { status.textContent = r.message || "沒有送出，請稍後再試。"; return; }
+    status.textContent = (kind === "reservation" ? "已收到您的預約：" : "已收到您的外帶訂單：") + (r.message || "");
+    form.reset();
+    qty.fill(0); renderTakeout(); fillDates();
+    form.querySelector('input[name="kind"][value="reservation"]').checked = true; setKind("reservation");
+  } catch {
+    clearTimeout(wait);
+    status.textContent = "沒有送出：網路連線失敗，填好的內容還在，請再試一次。";
+  } finally {
+    submitBtn.disabled = false;
+  }
+});
+
+renderTakeout();
+fillDates();
+// 從首頁「外帶取餐」連過來（網址結尾是 #order）就直接切到外帶
+function kindFromHash() {
+  const k = location.hash === "#order" ? "order" : "reservation";
+  form.querySelector(`input[name="kind"][value="${k}"]`).checked = true;
+  setKind(k);
+}
+kindFromHash();
+window.addEventListener("hashchange", kindFromHash);
+
+// 手機底部的「預約座位」按鈕：表單已在畫面上時先藏起來，避免重複
+{
+  const bar = document.querySelector(".actionbar");
+  const sec = document.getElementById("reserve");
+  if (bar && sec && "IntersectionObserver" in window) {
+    const barIO = new IntersectionObserver(([e]) => bar.classList.toggle("is-off", e.isIntersecting), { threshold: 0.15 });
+    barIO.observe(sec);
+  }
+}
