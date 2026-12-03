@@ -59,6 +59,38 @@ html .logo-bear { height: 40px; width: auto; display: block; }
 </style>
 
 
+<style>
+/* 外帶：分類按鈕、選項、已點清單、備註欄 */
+html .takeout__tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+html .takeout__tabs button { min-height: 44px; padding: 0 16px; border: 1px solid var(--input-border); border-radius: 999px;
+  background: var(--choice-bg); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
+html .takeout__tabs button[aria-pressed="true"] { background: var(--choice-selected-bg); border-color: var(--choice-selected-bg); color: var(--choice-selected-text); }
+html .takeout__row { flex-wrap: wrap; row-gap: 6px; padding: 10px 0; }
+html .takeout__name small { font-size: 13px; opacity: 0.75; }
+html .takeout__opts { display: flex; flex-wrap: wrap; gap: 6px 12px; flex: 1 1 calc(100% - 100px); font-size: 15px; }
+html .takeout__opts label { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; cursor: pointer; }
+html .opt-temp { display: inline-flex; gap: 12px; }
+html .takeout__add { min-height: 40px; min-width: 72px; padding: 0 14px; border: 1px solid var(--input-border); border-radius: 999px;
+  background: var(--stepper-bg); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
+html .takeout__add:hover { background: var(--stepper-hover); }
+html .takeout__cart { margin-top: 20px; padding: 12px 16px; border: 1px dashed var(--input-border); border-radius: var(--field-radius, 12px); }
+html .takeout__cart-title { margin: 0 0 4px; font-size: 14px; font-weight: 500; }
+html #takeoutCart { list-style: none; margin: 0; padding: 0; }
+html .takeout__line { display: flex; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--line); font-size: 15px; }
+html .takeout__line .takeout__name { flex: 1; }
+html .takeout__empty { padding: 8px 0; font-size: 14px; opacity: 0.75; }
+html #reserve .field textarea { width: 100%; padding: 10px 12px; background: var(--input-bg); border: 1px solid var(--input-border);
+  border-radius: var(--field-radius, 12px); color: var(--text); font: inherit; resize: vertical; }
+@media (max-width: 479px) {
+  html .takeout__line { flex-wrap: wrap; row-gap: 0; padding: 6px 0; }
+  html .takeout__line .takeout__name { flex: 1 1 100%; }
+  html .takeout__line .takeout__price { margin-right: auto; }
+  html .takeout__row .takeout__name { flex: 1 1 auto; }
+  html .takeout__row .takeout__price { margin-right: 0; }
+}
+</style>
+
+
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -289,8 +321,13 @@ html .logo-bear { height: 40px; width: auto; display: block; }
           </fieldset>
           <fieldset class="takeout" id="takeout" hidden>
             <legend>外帶品項</legend>
+            <div class="takeout__tabs" id="takeoutTabs" aria-label="餐點分類"></div>
             <div id="takeoutRows"></div>
-            <p class="takeout__total">合計 NT$ <span id="takeoutTotal">0</span></p>
+            <div class="takeout__cart">
+              <p class="takeout__cart-title">已點的餐點</p>
+              <ul id="takeoutCart"></ul>
+              <p class="takeout__total">合計 NT$ <span id="takeoutTotal">0</span></p>
+            </div>
             <p class="field__error" id="takeout-err" hidden>請至少選一樣品項。</p>
           </fieldset>
           <div class="form-row">
@@ -315,6 +352,9 @@ html .logo-bear { height: 40px; width: auto; display: block; }
           <div class="field"><label for="f-phone">手機</label>
             <input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="0912-345-678" required aria-describedby="f-phone-err">
             <p class="field__error" id="f-phone-err" hidden>請寫 09 開頭的 10 碼手機號碼。</p></div>
+
+             <div class="field"><label for="f-note">備註（選填）</label>
+            <textarea id="f-note" name="note" rows="3" maxlength="200" placeholder="例如：少冰、半糖、需要餐具、有小孩同行"></textarea></div>
           <div class="hp" aria-hidden="true"><label for="f-website">網站</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
           <div class="btn-row"><button class="btn btn--primary" type="submit" id="submitBtn">預約座位</button></div>
           <p class="form__status" role="status" data-form-status></p>
