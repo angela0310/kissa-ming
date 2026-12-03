@@ -4,6 +4,15 @@
 
 <style>
 
+  @media (max-width: 1023px) {
+  html .nav.is-open .nav__item { border-bottom: 0; flex: 0 0 100%; }
+  html .nav.is-open .nav__actions { border-top: 0; }
+  html .nav.is-open .nav__links { flex-direction: row; flex-wrap: wrap; align-content: flex-start; column-gap: 12px; }
+  html .nav.is-open .nav__item:has(img) { flex: 0 0 auto; }
+  html .nav.is-open .nav__item:has(img) .nav__link { width: 44px; justify-content: center; }
+}
+
+
   /* 預約表單的圓角：想調圓的程度改這三個數字 */
 :root {
   --form-radius: 24px;   /* 整個綠色表單方塊 */
@@ -253,7 +262,6 @@ html .logo-bear { height: 40px; width: auto; display: block; }
       <div class="nav__item"><a class="nav__link" href="index.html#menu">菜單</a></div>
             <div class="nav__item"><a class="nav__link social-link" href="https://www.instagram.com/94iscafe_/" target="_blank" rel="noopener" aria-label="Instagram"><img src="assets/img/instagram.png" alt="" width="22" height="22"></a></div>
       <div class="nav__item"><a class="nav__link social-link" href="https://www.threads.com/@94iscafe_" target="_blank" rel="noopener" aria-label="Threads"><img src="assets/img/threads.png" alt="" width="22" height="22"></a></div>
-      <div class="nav__item"><a class="nav__link" href="reserve.html" aria-current="page">預約與外帶</a></div>
     </nav>
     <div class="nav__actions">
       <a class="btn btn--primary" href="index.html">回到首頁</a>
