@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="zh-Hant" data-type="place" data-radius="sharp" data-buttons="solid" data-motion>
 
+<style>
+/* 頁尾電話：可以直接點擊撥號 */
+html .footer__phone { margin: 8px 0 0; font-size: 16px; }
+html .footer__phone a { display: inline-flex; align-items: center; min-height: 44px; color: inherit;
+  text-decoration: underline; text-underline-offset: 3px; font-variant-numeric: tabular-nums; }
+html .footer__phone a:hover { opacity: 0.7; }
+</style>
 
 <style>
 
@@ -380,6 +387,7 @@ html .opt-dialog__ok { border: 0; background: var(--choice-selected-bg); color: 
         <a href="index.html#menu">菜單</a>
       </nav>
     </div>
+    <p class="footer__phone">聯絡我們：<a href="tel:+88673220309">07-322-0309</a></p>
     <small>&copy; 94 I's cafe. </small>
   </div>
 </footer>
