@@ -130,6 +130,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 <style>
 .nav__social { display: flex; align-items: center; gap: 8px; }
 .social-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+/* 手機選單：拿掉分隔線，每一項（包含 IG、Threads 圖示）都靠最左 */
+@media (max-width: 1023px) {
+  html .nav.is-open .nav__item { border-bottom: 0; }
+  html .nav.is-open .nav__actions { border-top: 0; }
+  html .nav.is-open .nav__item:has(.social-link) { justify-items: start; }
+  html .nav.is-open .nav__link.social-link { display: inline-flex; align-items: center; justify-content: flex-start; width: auto; padding: 0; }
+}
 .social-link img { display: block; width: 22px; height: 22px; }
 .social-link:hover img { opacity: 0.7; }
 /* 熊熊按鈕：圓角長方形＋上方兩個圓形耳朵（顏色自動跟按鈕一樣，滑鼠移上去也會一起變色）

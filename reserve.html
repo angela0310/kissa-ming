@@ -4,12 +4,12 @@
 
 <style>
 
-  @media (max-width: 1023px) {
-  html .nav.is-open .nav__item { border-bottom: 0; flex: 0 0 100%; }
+/* 手機選單：拿掉分隔線，每一項（包含 IG、Threads 圖示）都靠最左 */
+@media (max-width: 1023px) {
+  html .nav.is-open .nav__item { border-bottom: 0; }
   html .nav.is-open .nav__actions { border-top: 0; }
-  html .nav.is-open .nav__links { flex-direction: row; flex-wrap: wrap; align-content: flex-start; column-gap: 12px; }
-  html .nav.is-open .nav__item:has(img) { flex: 0 0 auto; }
-  html .nav.is-open .nav__item:has(img) .nav__link { width: 44px; justify-content: center; }
+  html .nav.is-open .nav__item:has(.social-link) { justify-items: start; }
+  html .nav.is-open .nav__link.social-link { display: inline-flex; align-items: center; justify-content: flex-start; width: auto; padding: 0; }
 }
 
 
