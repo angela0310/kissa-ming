@@ -116,6 +116,99 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 </script>
 
+<script>
+/* 菜單和營業時間：從 Google 試算表讀（網址和本月活動相同，?action=site）
+   讀不到的時候，網頁上原本寫好的菜單和營業時間會保留，不會變空白 */
+document.addEventListener("DOMContentLoaded", async () => {
+  const url = typeof EVENTS_URL !== "undefined" ? EVENTS_URL : "";
+  if (!url) return;
+  let site;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    const res = await fetch(url + "?action=site", { signal: ctrl.signal });
+    clearTimeout(timer);
+    site = await res.json();
+    if (!site.ok || !Array.isArray(site.menu) || !site.menu.length) throw new Error(site.message || "資料不完整");
+  } catch (err) {
+    console.warn("讀不到試算表的菜單和營業時間，保留網頁原本的內容", err);
+    return;
+  }
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---- 菜單 ----
+  const wrap = document.querySelector("#menu > .wrap");
+  const jump = wrap && wrap.querySelector(".menu-jump");
+  if (wrap && jump) {
+    // 試算表沒放照片的分類，沿用網頁原本那一區的照片
+    const oldPhotos = {};
+    wrap.querySelectorAll("article.menu-cat").forEach(a => {
+      const img = a.querySelector(".menu-cat__photo img");
+      if (img) oldPhotos[a.id] = img.getAttribute("src");
+    });
+    const html = site.menu.map(g => {
+      const id = "menu-" + g.code;
+      const photo = g.photo || oldPhotos[id] || "";
+      const rows = g.items.map(m => `
+            <li><span class="rows__name">${esc(m.name)}${m.desc ? `<small>${esc(m.desc)}</small>` : ""}</span><span class="rows__value">$${m.price}</span></li>`).join("");
+      return `
+      <article class="menu-cat${photo ? "" : " menu-cat--nophoto"}" id="${id}" aria-labelledby="${id}-h">
+        <div class="menu-cat__text">
+          ${g.en ? `<p class="menu-cat__en" lang="en">${esc(g.en)}</p>` : ""}
+          <h3 id="${id}-h">${esc(g.name)}</h3>
+          <ul class="rows">${rows}
+          </ul>
+          ${g.note ? `<p class="menu-cat__note">${esc(g.note)}</p>` : ""}
+        </div>
+        ${photo ? `<figure class="menu-cat__photo"><img src="${esc(photo)}" width="1200" height="900" alt="${esc(g.alt)}" loading="lazy" decoding="async"></figure>` : ""}
+      </article>`;
+    }).join("");
+    wrap.querySelectorAll("article.menu-cat").forEach(a => a.remove());
+    jump.insertAdjacentHTML("afterend", html);
+    jump.innerHTML = site.menu.map(g => `<a href="#menu-${g.code}">${esc(g.name)}</a>`).join("");
+  }
+
+  // ---- 營業時間：相同時間的日子合併，例如「週二至週五 10:00–19:00」 ----
+  const dl = document.querySelector("#visit dl.hours");
+  if (dl && Array.isArray(site.hours)) {
+    const W = ["日", "一", "二", "三", "四", "五", "六"];
+    const order = [1, 2, 3, 4, 5, 6, 0];   // 從週一排到週日
+    const t = s => String(s).replace(/^0/, "");
+    const text = d => { const h = site.hours.find(x => x.day === d); return !h || h.closed ? "公休" : `${t(h.open)}–${t(h.close)}`; };
+    const runs = [];
+    order.forEach(d => {
+      const last = runs[runs.length - 1];
+      if (last && last.text === text(d)) last.days.push(d);
+      else runs.push({ text: text(d), days: [d] });
+    });
+    const label = days => days.length === 1 ? `週${W[days[0]]}`
+      : days.length === 2 ? `週${W[days[0]]}、週${W[days[1]]}`
+      : `週${W[days[0]]}至週${W[days[days.length - 1]]}`;
+    // 公休放最後
+    runs.sort((a, b) => (a.text === "公休") - (b.text === "公休"));
+    let out = runs.map(r => `<dt>${label(r.days)}</dt><dd>${r.text}</dd>`).join("");
+    // 接下來 30 天內的臨時店休
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const soon = (site.closed || []).filter(c => {
+      const d = new Date(c.date + "T00:00:00");
+      return d >= today && d - today <= 30 * 86400000;
+    });
+    if (soon.length) {
+      out += `<dt>近期店休</dt><dd>${soon.map(c => {
+        const d = new Date(c.date + "T00:00:00");
+        return `${d.getMonth() + 1}/${d.getDate()}${c.reason ? `（${esc(c.reason)}）` : ""}`;
+      }).join("、")}</dd>`;
+    }
+    dl.innerHTML = out;
+  }
+});
+</script>
+<style>
+/* 試算表裡沒有照片的分類：文字佔滿整行 */
+#menu .menu-cat--nophoto { grid-template-columns: minmax(0, 1fr); }
+#menu .menu-cat--nophoto .menu-cat__text { order: 0; }
+</style>
+
 
 <style>
 /* 首屏的去背布丁船：放在大標題下面（桌機在左半邊，手機在標題和說明之間）
