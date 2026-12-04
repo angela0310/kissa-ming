@@ -230,6 +230,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
 <style>
+/* 手機：首屏不用撐滿一整個螢幕 */
+@media (max-width: 1023px) {
+  html #top .hero--place { min-height: 0; padding-bottom: 48px; }
+}
+</style>
+
+<style>
 .nav__social { display: flex; align-items: center; gap: 8px; }
 .social-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
 /* 手機選單：拿掉分隔線，每一項（包含 IG、Threads 圖示）都靠最左 */
@@ -264,6 +271,20 @@ html .btn--primary:has(> .m-arrow)::after { content: ""; display: block; }
 /* 耳朵會比按鈕高一點，留一點空間給它 */
 .btn-row, .nav__actions, .actionbar { padding-top: calc(var(--bear-ear-size) * 0.45); }
 </style>
+
+
+<script>
+/* 手機底部的預約按鈕：一直顯示，不用等往下滑才出現 */
+document.addEventListener("DOMContentLoaded", () => {
+  const bar = document.querySelector("body > nav.actionbar");
+  if (!bar) return;
+  const keep = () => {
+    if (bar.dataset.bar !== "always") { bar.dataset.bar = "always"; bar.inert = false; }
+  };
+  new MutationObserver(keep).observe(bar, { attributes: true, attributeFilter: ["data-bar"] });
+  keep();
+});
+</script>
 
 <head>
 <meta charset="utf-8">
@@ -522,7 +543,7 @@ html .btn--primary:has(> .m-arrow)::after { content: ""; display: block; }
         <h1 id="hero-h">高雄最好吃的布丁船</h1>
          <!-- <img class="hero-cutout" src="assets/img/dissert.png" width="300" height="300" alt="布丁船：布丁、冰淇淋、水果和貓咪餅乾"> -->
         <p class="hero__lead">每個月店休時間不同，來電之前請先查看店休表！</p>
-        <div class="btn-row"><a class="btn btn--primary" href="https://www.instagram.com/p/Dd6mZmUpcvQ/?bqrl=d3F1Y2R4eGk1aTQ%3D" target="_blank" rel="noopener">查看店休表<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
+        <div class="btn-row"><a class="btn btn--primary" href="https://www.instagram.com/p/Dd6mZmUpcvQ/?bqrl=d3F1Y2R4eGk1aTQ%3D" target="_blank" rel="noopener">查看店休表<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div> 
       </div>
     </div></div>
   </section>
@@ -682,7 +703,7 @@ html .btn--primary:has(> .m-arrow)::after { content: ""; display: block; }
 </footer>
 
 <nav class="actionbar" aria-label="快速動作">
-  <a class="btn btn--primary" href="reserve.html">預約座位</a>
+  <a class="btn btn--primary" href="reserve.html">預約座位/外帶點餐</a>
 </nav>
 
 <script type="module" src="assets/system.js"></script>

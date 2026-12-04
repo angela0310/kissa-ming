@@ -104,6 +104,14 @@ html .opt-dialog__ok { border: 0; background: var(--choice-selected-bg); color: 
 </style>
 
 
+<style>
+/* 手機：導覽列上的熊熊按鈕縮小，留出上下空間（打開選單後底部的大按鈕不受影響） */
+@media (max-width: 1023px) {
+  html .nav:not(.is-open) .nav__actions { padding-top: 0; }
+  html .nav:not(.is-open) .nav__actions .btn--primary { --bear-ear-size: 14px; min-height: 36px; height: 36px; padding: 0 14px; font-size: 14px; }
+}
+</style>
+
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -379,16 +387,30 @@ html .opt-dialog__ok { border: 0; background: var(--choice-selected-bg); color: 
   </section>
 </main>
 
-<footer class="page-footer">
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
   <div class="wrap">
-    <div class="row">
-            <a class="nav__logo" href="index.html"><img class="logo-bear" src="assets/img/logo-bear.png" alt="" width="189" height="160">94 I's Cafe</a>
-      <nav aria-label="頁尾">
-        <a href="index.html#menu">菜單</a>
-      </nav>
+    <div class="closing__cta close--photo">
+      <div class="section-head--split">
+        <div><h2 id="close-h">預約一個吧台的位子</h2><p class="t-lead">不定時公休，公休請看 instagram 置頂貼文</p></div>
+        <a class="btn btn--primary" href="https://www.instagram.com/p/Dd6mZmUpcvQ/?bqrl=d3F1Y2R4eGk1aTQ%3D" target="_blank" rel="noopener">查看店休<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <div class="close__media"><img src="assets/img/photo-m147143894-1200.webp" srcset="assets/img/photo-m147143894-1200.webp 1200w" sizes="(max-width: 639px) 175vw, 100vw" width="1200" height="857" alt="哈密瓜奶油蘇打和布丁拼盤" loading="lazy" decoding="async" style="object-position: 30% 30%"></div>
     </div>
-    <p class="footer__phone">聯絡我們：<a href="tel:+88673220309">07-322-0309</a></p>
-    <small>&copy; 94 I's cafe. </small>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+         <a class="nav__logo" href="#top"><img class="logo-bear" src="assets/img/logo-bear.png" alt="" width="189" height="160">94 I's Cafe</a>
+          <p class="footer__lede">高雄最好吃的布丁船</p>
+          <p class="footer__phone">聯絡我們：<a href="tel:+88673220309">07-322-0309</a></p>
+        </div>
+        <div class="span-2 footer__col"><h3 style="font-weight: 600;">菜單</h3><ul><li><a href="#menu-coffee">咖啡</a></li><li><a href="#menu-food">點心與輕食</a></li></ul></div>
+       <!-- <div class="span-2 footer__col"><h3>來店</h3><ul><li><a href="#visit">營業時間</a></li><li><a href="#visit">地址</a></li></ul></div> -->
+        <div class="span-2 footer__col"><h3>預約</h3><ul><li><a href="reserve.html">內用訂位</a></li><li><a href="reserve.html#order">外帶取餐</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 94 I's cafe</span>
+      </div>
+    </div>
   </div>
 </footer>
 
